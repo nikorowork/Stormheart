@@ -18,6 +18,7 @@ import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.bus.api.IEventBus;
 
 /**
  * Client-only world-space ribbons. The shader blends light without writing depth:
@@ -44,7 +45,8 @@ public final class StormRenderer {
     private static ClientLevel current;
     private static long clock;
 
-    public StormRenderer() {
+    public StormRenderer(IEventBus bus) {
+        bus.addListener(StaffRenderer::register);
         StormSignal.receive = StormRenderer::accept;
         NeoForge.EVENT_BUS.addListener(StormRenderer::render);
         NeoForge.EVENT_BUS.addListener(StormRenderer::tick);

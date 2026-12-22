@@ -14,6 +14,11 @@ neoForge {
     runs {
         client {
             client()
+            if (project.hasProperty('staffCheck')) {
+                gameDirectory = project.file('run-staff-qa')
+                systemProperty 'stormheart.staffCheck', 'true'
+                programArguments.addAll '--width', '1312', '--height', '820'
+            }
             if (project.hasProperty('checkClient')) {
                 systemProperty 'stormheart.checkClient', 'true'
             }

@@ -2,6 +2,8 @@ package dev.stormheart;
 
 import java.util.List;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.item.component.CustomModelData;
 import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -48,6 +50,22 @@ public final class HeartItem extends Item {
 
     public HeartItem(Properties properties) { super(properties); }
 
+    /** The server owns the mode. Store a visual hint on the stack for other players and item frames. */
+    public static int colorMode(ItemStack stack) {
+        return Math.floorMod(stack.getOrDefault(DataComponents.CUSTOM_MODEL_DATA, CustomModelData.DEFAULT).value(), 3);
+    }
+
+    private static void attune(ItemStack stack, Power power) {
+        if (stack.is(Stormheart.HEART.get()) && colorMode(stack) != power.ordinal()) {
+            stack.set(DataComponents.CUSTOM_MODEL_DATA, new CustomModelData(power.ordinal()));
+        }
+    }
+
+    @Override
+    public boolean shouldCauseReequipAnimation(ItemStack oldStack, ItemStack newStack, boolean slotChanged) {
+        return slotChanged || !oldStack.is(newStack.getItem());
+    }
+
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
         lines.add(Component.translatable("tip.stormheart.use").withStyle(ChatFormatting.AQUA));
@@ -89,6 +107,7 @@ public final class HeartItem extends Item {
                 if (data.getLong(SWITCH) > now) return InteractionResultHolder.fail(stack);
                 power = power.next();
                 data.putInt(MODE, power.ordinal());
+                attune(stack, power);
                 data.putLong(SWITCH, now + 6);
                 data.remove(NOTICE);
                 level.playSound(null, player.blockPosition(), SoundEvents.AMETHYST_BLOCK_CHIME,
@@ -132,7 +151,10 @@ public final class HeartItem extends Item {
         if (data != null && data.getLong(NOTICE) > now) return;
         if (now % 10 == 0 && (player.getMainHandItem().is(Stormheart.HEART.get())
                 || player.getOffhandItem().is(Stormheart.HEART.get()))) {
-            showStatus(player, data == null ? Power.BOLT : Power.selected(data));
+            Power selected = data == null ? Power.BOLT : Power.selected(data);
+            attune(player.getMainHandItem(), selected);
+            attune(player.getOffhandItem(), selected);
+            showStatus(player, selected);
         }
     }
 

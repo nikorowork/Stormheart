@@ -39,6 +39,26 @@ public final class StormTests {
     }
 
     @GameTest(template = ROOM)
+    public static void attunement(GameTestHelper h) {
+        ServerPlayer p = player(h);
+        var held = p.getMainHandItem();
+        h.assertTrue(HeartItem.colorMode(held) == 0, "Existing plain staff should start blue");
+        use(p, true);
+        h.assertTrue(HeartItem.colorMode(held.copy()) == 1, "Lift should be gold");
+        h.runAfterDelay(7, () -> {
+            use(p, true);
+            h.assertTrue(HeartItem.colorMode(held.copy()) == 2, "Vortex should be purple");
+            p.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Stormheart.HEART.get()));
+        });
+        h.runAfterDelay(19, () -> {
+            h.assertTrue(HeartItem.colorMode(p.getOffhandItem()) == 2, "Off-hand staff should match");
+            use(p, true);
+            h.assertTrue(HeartItem.colorMode(p.getMainHandItem()) == 0, "Arc should be blue again");
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = ROOM)
     public static void recipe(GameTestHelper h) {
         var input = CraftingInput.of(3, 3, List.of(
                 ItemStack.EMPTY, new ItemStack(Items.AMETHYST_SHARD), ItemStack.EMPTY,
