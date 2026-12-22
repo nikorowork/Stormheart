@@ -2,9 +2,9 @@
   "item.stormheart.heart": "Сердце грозы",
   "tip.stormheart.use": "ПКМ • применить силу",
   "tip.stormheart.switch": "Shift + ПКМ • сменить силу",
-  "tip.stormheart.bolt": "Разряд • до трёх врагов • %s с",
-  "tip.stormheart.lift": "Взлёт • рывок вверх и плавное падение • %s с",
-  "tip.stormheart.vortex": "Вихрь • защита, лечение и замедление врагов • %s с",
+  "tip.stormheart.bolt": "Разряд • 3 цели, два повторных удара • откат %s с",
+  "tip.stormheart.lift": "Взлёт • ударная волна, 10 с плавного падения • откат %s с",
+  "tip.stormheart.vortex": "Вихрь • 8 с защиты и 8 импульсов • откат %s с",
   "tip.stormheart.master": "Испытай все силы, чтобы ускорить перезарядку.",
   "power.stormheart.bolt": "Разряд",
   "power.stormheart.lift": "Взлёт",
@@ -16,5 +16,8 @@
   "adv.stormheart.heart.desc": "Получи посох «Сердце грозы».",
   "adv.stormheart.master": "Повелитель грозы",
   "adv.stormheart.master.desc": "Примени все три силы. Время перезарядки сокращается на 20%%.",
-  "chat.stormheart.master": "✦ Повелитель грозы! Время перезарядки всех сил сокращено на 20%%."
+  "chat.stormheart.master": "✦ Повелитель грозы! Время перезарядки всех сил сокращено на 20%%.",
+  "hud.stormheart.miss": "Наведи на враждебного моба в пределах 24 блоков",
+  "hud.stormheart.hit": "Разряд  ✦  Поражено целей: %s",
+  "hud.stormheart.active": "Вихрь %s с"
 }

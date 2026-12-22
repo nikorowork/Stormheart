@@ -18,7 +18,7 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 
 public final class HeartItem extends Item {
-    private static final String MODE = "mode", LOCK = "lock", VORTEX_END = "vortex_end";
+    private static final String MODE = "mode", SWITCH = "switch", NOTICE = "notice";
     private static final String PERSIST = "stormheart_state";
 
     public enum Power {
@@ -85,22 +85,30 @@ public final class HeartItem extends Item {
             long now = level.getGameTime();
             CompoundTag data = state(player, true);
             Power power = Power.selected(data);
-            if (data.getLong(LOCK) > now) return InteractionResultHolder.fail(stack);
             if (player.isShiftKeyDown()) {
+                if (data.getLong(SWITCH) > now) return InteractionResultHolder.fail(stack);
                 power = power.next();
                 data.putInt(MODE, power.ordinal());
-                data.putLong(LOCK, now + 6);
+                data.putLong(SWITCH, now + 6);
+                data.remove(NOTICE);
                 level.playSound(null, player.blockPosition(), SoundEvents.AMETHYST_BLOCK_CHIME,
                         SoundSource.PLAYERS, 0.8F, 1.3F + power.ordinal() * 0.25F);
             } else if (remaining(player, power) == 0) {
-                data.putLong(LOCK, now + 4);
+                data.remove(NOTICE);
                 switch (power) {
-                    case BOLT -> StormMagic.bolt(player);
-                    case LIFT -> StormMagic.lift(player);
-                    case VORTEX -> {
-                        StormMagic.vortex(player);
-                        data.putLong(VORTEX_END, now + 80);
+                    case BOLT -> {
+                        int hits = StormMagic.bolt(player);
+                        data.putLong(NOTICE, now + 19);
+                        if (hits == 0) {
+                            player.displayClientMessage(Component.translatable("hud.stormheart.miss")
+                                    .withStyle(ChatFormatting.YELLOW), true);
+                            return InteractionResultHolder.fail(stack);
+                        }
+                        player.displayClientMessage(Component.translatable("hud.stormheart.hit", hits)
+                                .withStyle(ChatFormatting.AQUA), true);
                     }
+                    case LIFT -> StormMagic.lift(player);
+                    case VORTEX -> StormMagic.vortex(player);
                 }
                 AdvancementHolder mastery = player.serverLevel().getServer()
                         .getAdvancements().get(Stormheart.id("master"));
@@ -112,7 +120,7 @@ public final class HeartItem extends Item {
                 }
                 data.putLong(power.readyKey(), now + (mastered ? power.cooldown * 4 / 5 : power.cooldown));
             }
-            showStatus(player, power);
+            if (data.getLong(NOTICE) <= now) showStatus(player, power);
         }
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
     }
@@ -120,11 +128,8 @@ public final class HeartItem extends Item {
     static void tick(ServerPlayer player) {
         long now = player.level().getGameTime();
         CompoundTag data = state(player, false);
-        if (data != null && data.contains(VORTEX_END)) {
-            long left = data.getLong(VORTEX_END) - now;
-            if (left <= 0) data.remove(VORTEX_END);
-            else if (left < 80 && left % 2 == 0) StormMagic.swirl(player, (int)left);
-        }
+        StormMagic.tick(player);
+        if (data != null && data.getLong(NOTICE) > now) return;
         if (now % 10 == 0 && (player.getMainHandItem().is(Stormheart.HEART.get())
                 || player.getOffhandItem().is(Stormheart.HEART.get()))) {
             showStatus(player, data == null ? Power.BOLT : Power.selected(data));
@@ -136,7 +141,10 @@ public final class HeartItem extends Item {
         MutableComponent status = ticks == 0
                 ? Component.translatable("hud.stormheart.ready").withStyle(ChatFormatting.GREEN)
                 : Component.translatable("hud.stormheart.wait", (ticks + 19) / 20).withStyle(ChatFormatting.YELLOW);
-        player.displayClientMessage(Component.literal("✦ ").withStyle(power.color)
+        long left = StormMagic.vortexLeft(player);
+        MutableComponent wind = left > 0 ? Component.translatable("hud.stormheart.active", (left+19)/20)
+                .withStyle(ChatFormatting.LIGHT_PURPLE).append("  •  ") : Component.empty();
+        player.displayClientMessage(wind.append(Component.literal("✦ ").withStyle(power.color))
                 .append(power.label()).append("  ").append(status)
                 .append(Component.translatable("hud.stormheart.next", power.next().label())
                         .withStyle(ChatFormatting.GRAY)), true);

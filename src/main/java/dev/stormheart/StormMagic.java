@@ -1,148 +1,238 @@
 package dev.stormheart;
 
-import java.util.Comparator;
 import java.util.HashSet;
 import java.util.Set;
-import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.server.level.ServerLevel;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.NeutralMob;
+import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import org.joml.Vector3f;
+import static dev.stormheart.StormSignal.Kind.*;
 
-/** Authoritative server-side effects. No block edits or real lightning entities. */
+/** All target selection, line-of-sight checks and damage run on the server. */
 final class StormMagic {
-    private static final DustParticleOptions ICE = new DustParticleOptions(new Vector3f(.25F,.9F,1F), .95F);
-    private static final DustParticleOptions GOLD = new DustParticleOptions(new Vector3f(1F,.72F,.22F), 1.1F);
-    private static final DustParticleOptions PURPLE = new DustParticleOptions(new Vector3f(.75F,.38F,1F), 1.2F);
+    static final int VORTEX_TICKS = 160;
+    static final int LIFT_TICKS = 40;
+    private static final ResourceKey<DamageType> STORM =
+            ResourceKey.create(Registries.DAMAGE_TYPE, Stormheart.id("storm"));
+    private static final String ACTIVE = "stormheart_active";
+    private static final String ARC = "echo_until", WIND = "wind_until";
     private StormMagic() {}
 
+    private static CompoundTag active(ServerPlayer player) {
+        var root = player.getPersistentData();
+        if (!root.contains(ACTIVE)) root.put(ACTIVE, new CompoundTag());
+        var data = root.getCompound(ACTIVE);
+        var dimension = player.level().dimension().location().toString();
+        if (!dimension.equals(data.getString("dimension"))) {
+            data = new CompoundTag();
+            data.putString("dimension", dimension);
+            root.put(ACTIVE, data);
+        }
+        return data;
+    }
+
     private static boolean hostile(ServerPlayer player, LivingEntity mob) {
-        if (!(mob instanceof Enemy) || !mob.isAlive() || mob.isAlliedTo(player)
+        if (!(mob instanceof Mob target) || !mob.isAlive() || mob.isAlliedTo(player)
                 || mob.isInvulnerable() || mob.isSpectator()) return false;
-        return !(mob instanceof NeutralMob neutral) || neutral.isAngryAt(player);
+        if (target.getTarget() == player) return true;
+        return mob instanceof Enemy && (!(mob instanceof NeutralMob neutral) || neutral.isAngryAt(player));
     }
 
-    private static Vec3 clip(ServerPlayer player, Vec3 from, Vec3 to) {
+    private static HitResult clip(ServerPlayer player, Vec3 from, Vec3 to) {
         return player.level().clip(new ClipContext(from, to, ClipContext.Block.COLLIDER,
-                ClipContext.Fluid.NONE, player)).getLocation();
+                ClipContext.Fluid.NONE, player));
     }
 
-    private static boolean visible(ServerPlayer player, Vec3 from, Vec3 to) {
-        return clip(player, from, to).distanceToSqr(to) < 1.0e-6;
+    private static boolean visible(ServerPlayer p, Vec3 origin, Vec3 point) {
+        return clip(p, origin, point).getType() == HitResult.Type.MISS;
     }
 
-    private static LivingEntity aimed(ServerPlayer player, Vec3 origin, Vec3 end) {
-        double nearest = origin.distanceToSqr(end) + .0001;
-        LivingEntity first = null;
-        for (LivingEntity mob : player.level().getEntitiesOfClass(LivingEntity.class,
-                new AABB(origin, end).inflate(.25), m -> hostile(player, m))) {
-            var box = mob.getBoundingBox().inflate(.14);
-            var hit = box.contains(origin) ? origin : box.clip(origin, end).orElse(null);
-            if (hit == null || origin.distanceToSqr(hit) >= nearest
-                    || !visible(player, origin, mob.getBoundingBox().getCenter())) continue;
-            first = mob;
-            nearest = origin.distanceToSqr(hit);
-        }
-        return first;
+    // A low wall may hide the feet while the head remains a valid target.
+    private static Vec3 exposed(ServerPlayer p, Vec3 origin, LivingEntity mob) {
+        Vec3 mid = mob.getBoundingBox().getCenter();
+        if (visible(p, origin, mid)) return mid;
+        if (visible(p, origin, mob.getEyePosition())) return mob.getEyePosition();
+        Vec3 low = mid.lerp(mob.position(), .65);
+        return visible(p, origin, low) ? low : null;
     }
 
-    static void bolt(ServerPlayer player) {
-        ServerLevel world = player.serverLevel();
-        Vec3 origin = player.getEyePosition();
-        Vec3 end = clip(player, origin, origin.add(player.getLookAngle().scale(20)));
-        LivingEntity mob = aimed(player, origin, end);
-        world.playSound(null, player.blockPosition(), SoundEvents.TRIDENT_THROW.value(),
-                SoundSource.PLAYERS, .8F, 1.5F);
-        if (mob == null) {
-            beam(world, origin, end);
-            return;
-        }
-        Set<LivingEntity> hit = new HashSet<>();
-        for (int bounce = 0; mob != null && bounce < 3; ++bounce) {
-            hit.add(mob);
-            Vec3 center = mob.getBoundingBox().getCenter();
-            beam(world, origin, center);
-            world.sendParticles(ParticleTypes.ELECTRIC_SPARK, center.x, center.y, center.z,
-                    14, .25, .4, .25, .12);
-            world.playSound(null, mob.blockPosition(), SoundEvents.LIGHTNING_BOLT_IMPACT,
-                    SoundSource.PLAYERS, .42F, 1.7F);
-            mob.hurt(world.damageSources().indirectMagic(player, player), bounce == 0 ? 9 : 5);
-            mob.addEffect(new MobEffectInstance(MobEffects.GLOWING, 40, 0, false, false));
-            if (bounce == 2) break;
-            origin = center;
-            mob = world.getEntitiesOfClass(LivingEntity.class, AABB.ofSize(center, 11, 11, 11),
-                    m -> !hit.contains(m) && hostile(player, m)
-                        && m.getBoundingBox().getCenter().distanceToSqr(center) <= 5.5 * 5.5
-                        && visible(player, center, m.getBoundingBox().getCenter()))
-                .stream().min(Comparator.comparingDouble(m -> m.distanceToSqr(center))).orElse(null);
-        }
-    }
+    private record Target(LivingEntity mob, Vec3 point) {}
 
-    private static void beam(ServerLevel world, Vec3 from, Vec3 to) {
-        int count = Math.max(1, (int)Math.ceil(from.distanceTo(to) * 3));
-        for (int i = 1; i <= count; i++) {
-            Vec3 p = from.lerp(to, (double)i / count);
-            double s = i == count ? 0 : .085;
-            p = p.add(world.random.nextGaussian() * s, world.random.nextGaussian() * s,
-                    world.random.nextGaussian() * s);
-            dot(world, p, ICE);
-            if (i % 4 == 0) world.sendParticles(ParticleTypes.ELECTRIC_SPARK, p.x, p.y, p.z,
-                    1, .04, .04, .04, .02);
-        }
-    }
-
-    static void lift(ServerPlayer player) {
-        ServerLevel world = player.serverLevel();
-        player.addEffect(new MobEffectInstance(MobEffects.LEVITATION, 20, 5, false, false));
-        player.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 120, 0, false, false));
-        player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 100, 1, false, false));
-        world.playSound(null, player.blockPosition(), SoundEvents.FIREWORK_ROCKET_LAUNCH,
-                SoundSource.PLAYERS, .75F, 1.35F);
-        world.sendParticles(ParticleTypes.CLOUD, player.getX(), player.getY() + .2, player.getZ(),
-                24, .35, .1, .35, .075);
-        for (int i = 0; i < 28; ++i) {
-            double a = i * Math.PI / 7;
-            dot(world, player.position().add(Math.cos(a), .15 + .065 * i, Math.sin(a)), GOLD);
-        }
-    }
-
-    static void vortex(ServerPlayer player) {
-        player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 80, 1, false, false));
-        player.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 80, 1, false, false));
-        player.level().playSound(null, player.blockPosition(), SoundEvents.BEACON_POWER_SELECT,
-                SoundSource.PLAYERS, .75F, .72F);
-        swirl(player, 80);
-    }
-
-    static void swirl(ServerPlayer player, int left) {
-        ServerLevel world = player.serverLevel();
-        for (int i = 0; i < 4; ++i) {
-            for (int j = 0; j < 3; ++j) {
-                double a = i * Math.PI / 2 + left * .1 + j * .14;
-                dot(world, player.position().add(3.8 * Math.cos(a), .32 + .46 * j, 3.8 * Math.sin(a)),
-                        j == 2 ? ICE : PURPLE);
+    private static Target aimed(ServerPlayer p) {
+        Vec3 from = p.getEyePosition();
+        Vec3 end = clip(p, from, from.add(p.getLookAngle().scale(24))).getLocation();
+        Target best = null;
+        double score = Double.MAX_VALUE;
+        for (var mob : p.level().getEntitiesOfClass(LivingEntity.class, new AABB(from, end).inflate(1.2),
+                m -> hostile(p, m))) {
+            AABB box = mob.getBoundingBox();
+            double distance = Math.sqrt(box.distanceToSqr(from));
+            if (distance > 24) continue;
+            var exact = box.contains(from) ? from : box.clip(from, end).orElse(null);
+            Vec3 hit = exact;
+            // A direct shot always wins over a near miss on a different mob.
+            if (hit == null) {
+                var assist = box.inflate(Math.min(1.1, .32 + distance * .032));
+                hit = assist.contains(from) ? from : assist.clip(from, end).orElse(null);
+            }
+            if (hit == null) continue;
+            double candidate = (exact == null ? 30 : 0) + hit.distanceTo(from);
+            if (candidate >= score) continue;
+            Vec3 point = exposed(p, from, mob);
+            if (point == null && exact != null && visible(p, from, exact)) point = exact;
+            if (point != null) {
+                score = candidate;
+                best = new Target(mob, point);
             }
         }
-        if (left % 20 != 0) return;
-        for (LivingEntity mob : world.getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(4),
-                m -> hostile(player, m) && m.distanceToSqr(player) <= 16 && player.hasLineOfSight(m))) {
-            mob.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 40, 3, false, false));
-            mob.hurt(world.damageSources().indirectMagic(player, player), 3);
-            world.sendParticles(ParticleTypes.WITCH, mob.getX(), mob.getY() + 1, mob.getZ(), 9, .25, .3, .25, .04);
+        return best;
+    }
+
+    private static Target jump(ServerPlayer player, Vec3 from, Set<LivingEntity> used) {
+        Target next = null;
+        double closest = 36.0001;
+        for (var mob : player.level().getEntitiesOfClass(LivingEntity.class, AABB.ofSize(from,12,12,12),
+                m -> !used.contains(m) && hostile(player, m))) {
+            double d = from.distanceToSqr(mob.getBoundingBox().getCenter());
+            if (d >= closest) continue;
+            Vec3 point = exposed(player, from, mob);
+            if (point == null) continue;
+            next = new Target(mob, point);
+            closest = d;
+        }
+        return next;
+    }
+
+    private static boolean damage(ServerPlayer player, LivingEntity mob, float amount) {
+        return mob.hurt(player.damageSources().source(STORM, player, player), amount);
+    }
+
+    private static void sound(ServerPlayer p, Vec3 at, SoundEvent sound, float volume, float pitch) {
+        p.level().playSound(null, at.x, at.y, at.z, sound, SoundSource.PLAYERS, volume, pitch);
+    }
+
+    static int bolt(ServerPlayer p) {
+        Target target = aimed(p);
+        if (target == null) return 0;
+        Set<LivingEntity> hit = new HashSet<>();
+        Vec3 origin = p.getEyePosition();
+        CompoundTag data = active(p);
+        for (int i = 0; i < 3; i++) data.remove("victim" + i);
+        while (target != null) {
+            LivingEntity mob = target.mob;
+            Vec3 point = target.point;
+            int index = hit.size();
+            if (!damage(p, mob, index == 0 ? 9 : 5)) break;
+            hit.add(mob);
+            data.putUUID("victim" + index, mob.getUUID());
+            mob.addEffect(new MobEffectInstance(MobEffects.GLOWING, 80, 0, false, false));
+            StormSignal.send(p, StormSignal.Kind.ARC, origin, point, index);
+            p.serverLevel().sendParticles(ParticleTypes.ELECTRIC_SPARK, point.x, point.y, point.z,
+                    15, .23, .3, .23, .095);
+            sound(p, point, SoundEvents.LIGHTNING_BOLT_IMPACT, .44F, 1.5F + index * .15F);
+            if (hit.size() == 3) break;
+            origin = point;
+            target = jump(p, origin, hit);
+        }
+        if (!hit.isEmpty()) {
+            data.putLong(ARC, p.level().getGameTime() + 40);
+            sound(p, p.position(), SoundEvents.TRIDENT_THROW.value(), .75F, 1.3F);
+        }
+        return hit.size();
+    }
+
+    // Only strike surviving, still-visible targets. No entity or chunk is force-loaded.
+    private static void echo(ServerPlayer p, CompoundTag data) {
+        for (int i = 0; i < 3; i++) {
+            String key = "victim" + i;
+            if (!data.hasUUID(key) || !(p.serverLevel().getEntity(data.getUUID(key)) instanceof LivingEntity mob)
+                    || !hostile(p, mob) || mob.distanceToSqr(p) > 40 * 40) continue;
+            Vec3 point = exposed(p, p.getEyePosition(), mob);
+            if (point != null && damage(p, mob, 2)) {
+                StormSignal.send(p, ECHO, point.add(0, 1.4, 0), point, i);
+                sound(p, point, SoundEvents.AMETHYST_BLOCK_HIT, .45F, 1.7F);
+                p.serverLevel().sendParticles(ParticleTypes.ELECTRIC_SPARK, point.x, point.y, point.z,
+                        7, .2, .25, .2, .07);
+            }
         }
     }
 
-    private static void dot(ServerLevel world, Vec3 p, DustParticleOptions color) {
-        world.sendParticles(color, p.x, p.y, p.z, 1, 0, 0, 0, 0);
+    static void lift(ServerPlayer p) {
+        Vec3 foot = p.position();
+        p.addEffect(new MobEffectInstance(MobEffects.LEVITATION, LIFT_TICKS, 4, false, false));
+        p.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 200, 0, false, false));
+        p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 160, 1, false, false));
+        sound(p, foot, SoundEvents.FIREWORK_ROCKET_LAUNCH, .68F, 1.1F);
+        sound(p, foot, SoundEvents.TRIDENT_RIPTIDE_1.value(), .55F, 1.45F);
+        p.serverLevel().sendParticles(ParticleTypes.CLOUD, foot.x, foot.y+.18, foot.z, 22, .48, .1, .48, .08);
+        StormSignal.send(p, LAUNCH, foot, foot, 0);
+        pulse(p, true, 7);
+        active(p).putLong(WIND, p.level().getGameTime() + LIFT_TICKS);
+    }
+
+    static void vortex(ServerPlayer p) {
+        p.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, VORTEX_TICKS, 1, false, false));
+        p.addEffect(new MobEffectInstance(MobEffects.REGENERATION, VORTEX_TICKS, 1, false, false));
+        sound(p, p.position(), SoundEvents.BEACON_POWER_SELECT, .7F, .72F);
+        active(p).putLong("vortex", p.level().getGameTime() + VORTEX_TICKS);
+        vortexPulse(p, 0);
+    }
+
+    private static void vortexPulse(ServerPlayer p, int index) {
+        pulse(p, false, 3);
+        Vec3 center = p.position();
+        Vec3 ground = clip(p, center.add(0,.15,0), center.add(0,-12,0)).getLocation();
+        StormSignal.send(p, VORTEX, center, ground, index);
+        sound(p, center, SoundEvents.AMETHYST_BLOCK_CHIME, .32F, .72F + index * .09F);
+        if (index == 7) sound(p, center, SoundEvents.BEACON_DEACTIVATE, .4F, 1.5F);
+    }
+
+    // The volume extends downwards so lift + vortex still reaches the ground.
+    private static void pulse(ServerPlayer player, boolean lift, int amount) {
+        Vec3 at = player.position();
+        double radius = lift ? 4.5 : 6;
+        AABB area = new AABB(at.x-radius, at.y-12, at.z-radius, at.x+radius, at.y+5, at.z+radius);
+        for (var mob : player.level().getEntitiesOfClass(LivingEntity.class, area, m -> hostile(player, m))) {
+            double dx = at.x - mob.getX(), dz = at.z - mob.getZ();
+            if (dx*dx + dz*dz > radius*radius || mob.getY() < at.y-12
+                    || exposed(player, player.getEyePosition(), mob) == null || !damage(player, mob, amount)) continue;
+            if (!lift) mob.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60, 3, false, false));
+            player.serverLevel().sendParticles(lift ? ParticleTypes.CRIT : ParticleTypes.WITCH,
+                    mob.getX(), mob.getY()+.9, mob.getZ(), 9, .24,.33,.24,.075);
+        }
+    }
+
+    static void tick(ServerPlayer player) {
+        var root = player.getPersistentData();
+        if (!root.contains(ACTIVE)) return;
+        var data = active(player);
+        long now = player.level().getGameTime();
+        long arc = data.getLong(ARC)-now, air = data.getLong(WIND)-now, vortex = data.getLong("vortex")-now;
+        if (data.contains(ARC) && (arc == 20 || arc == 0)) echo(player, data);
+        if (data.contains(WIND) && (air == 20 || air == 0)) pulse(player, true, 3);
+        if (vortex > 0 && vortex < VORTEX_TICKS && vortex % 20 == 0)
+            vortexPulse(player, (int)((VORTEX_TICKS-vortex) / 20));
+        if (air <= 0 && arc <= 0 && vortex <= 0) root.remove(ACTIVE);
+    }
+
+    static long vortexLeft(ServerPlayer player) {
+        var root = player.getPersistentData();
+        return !root.contains(ACTIVE) ? 0 : Math.max(0,
+                root.getCompound(ACTIVE).getLong("vortex") - player.level().getGameTime());
     }
 }

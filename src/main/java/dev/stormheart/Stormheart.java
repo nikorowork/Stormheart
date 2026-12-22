@@ -22,6 +22,7 @@ public final class Stormheart {
 
     public Stormheart(IEventBus bus) {
         ITEMS.register(bus);
+        bus.addListener(StormSignal::register);
         bus.addListener(Stormheart::addToTab);
         NeoForge.EVENT_BUS.addListener(Stormheart::tick);
     }

@@ -82,14 +82,19 @@ public final class StormTests {
         var zombie = h.spawnWithNoFreeWill(EntityType.ZOMBIE, 5, 2, 6);
         use(p, false);
         h.assertTrue(zombie.getHealth() == 20, "Bolt hit a mob behind a wall");
+        h.assertTrue(HeartItem.remaining(p, HeartItem.Power.BOLT) == 0, "Miss consumed cooldown");
+        use(p, true);
+        use(p, false);
+        h.assertTrue(zombie.getHealth() == 20, "Lift hit a mob behind a wall");
         h.assertBlockPresent(Blocks.STONE, new BlockPos(5, 2, 4));
         h.succeed();
     }
 
-    @GameTest(template = ROOM, timeoutTicks = 120)
+    @GameTest(template = ROOM, timeoutTicks = 200)
     public static void powers(GameTestHelper h) {
         ServerPlayer p = player(h);
         var master = h.getLevel().getServer().getAdvancements().get(Stormheart.id("master"));
+        h.spawnWithNoFreeWill(EntityType.ZOMBIE, 5, 2, 8);
         use(p, false);
         h.runAfterDelay(5, () -> {
             long left = HeartItem.remaining(p, HeartItem.Power.BOLT);
@@ -100,25 +105,96 @@ public final class StormTests {
         h.runAfterDelay(12, () -> {
             use(p, false);
             h.assertTrue(p.hasEffect(MobEffects.LEVITATION) && p.hasEffect(MobEffects.SLOW_FALLING), "Lift or slow fall missing");
+            h.assertTrue(p.getEffect(MobEffects.LEVITATION).getDuration() == 40 && p.getEffect(MobEffects.SLOW_FALLING).getDuration() == 200, "Wrong air time");
             h.assertTrue(HeartItem.remaining(p, HeartItem.Power.LIFT) == 200, "Lift cooldown");
         });
         h.runAfterDelay(18, () -> use(p, true));
         h.runAfterDelay(25, () -> {
-            var z = h.spawnWithNoFreeWill(EntityType.ZOMBIE, 5, 2, 4);
-            z.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.KNOCKBACK_RESISTANCE).setBaseValue(1);
+            var z = h.spawnWithNoFreeWill(EntityType.ZOMBIE, 10, 2, 2);
+            z.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(40);
+            z.setHealth(40);
             var pig = h.spawnWithNoFreeWill(EntityType.PIG, 4, 2, 3);
             use(p, false);
             h.assertTrue(p.hasEffect(MobEffects.DAMAGE_RESISTANCE) && p.hasEffect(MobEffects.REGENERATION), "Missing defenses");
-            h.assertTrue(z.hasEffect(MobEffects.MOVEMENT_SLOWDOWN) && z.getHealth() == 17, "Initial vortex pulse");
+            h.assertTrue(z.hasEffect(MobEffects.MOVEMENT_SLOWDOWN) && z.getHealth() == 37, "Initial vortex pulse");
+            h.assertTrue(p.getEffect(MobEffects.REGENERATION).getDuration() == 160, "Vortex duration");
             h.assertTrue(pig.getHealth() == pig.getMaxHealth(), "Vortex hit a pig");
             h.assertTrue(p.getAdvancements().getOrStartProgress(master).isDone(), "Mastery not awarded");
             h.assertTrue(HeartItem.remaining(p, HeartItem.Power.VORTEX) == 240, "Mastery bonus not applied");
             z.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, new ItemStack(Items.IRON_HELMET));
-            h.runAfterDelay(63, () -> {
-                h.assertTrue(z.getHealth() == 8, "Expected four pulses, mob health is " + z.getHealth() + " distance " + z.distanceTo(p));
+            h.runAfterDelay(164, () -> {
+                h.assertTrue(z.getHealth() == 16, "Expected eight pulses, mob health is " + z.getHealth() + " distance " + z.distanceTo(p));
                 h.assertTrue(HeartItem.remaining(p, HeartItem.Power.BOLT) == 0, "Cooldown did not expire independently");
                 h.succeed();
             });
+        });
+    }
+
+    @GameTest(template = ROOM)
+    public static void partialCover(GameTestHelper h) {
+        var p = player(h);
+        h.setBlock(5, 2, 5, Blocks.STONE);
+        var mob = h.spawnWithNoFreeWill(EntityType.ZOMBIE, 5, 2, 6);
+        use(p, false);
+        h.assertTrue(mob.getHealth() == 11, "Visible head behind low cover was missed");
+        h.succeed();
+    }
+
+    @GameTest(template = ROOM)
+    public static void combo(GameTestHelper h) {
+        var p = player(h);
+        var mob = h.spawnWithNoFreeWill(EntityType.ZOMBIE, 5, 2, 5);
+        mob.hurt(p.damageSources().indirectMagic(p,p), 1);
+        use(p, false);
+        h.assertTrue(mob.getHealth() == 10, "Vanilla damage cooldown reduced bolt");
+        use(p, true);
+        use(p, false);
+        h.assertTrue(mob.getHealth() == 3, "Immediate lift after switching failed");
+        h.succeed();
+    }
+
+    @GameTest(template = ROOM)
+    public static void delayedArc(GameTestHelper h) {
+        var p = player(h);
+        var z = h.spawnWithNoFreeWill(EntityType.ZOMBIE, 5, 2, 7);
+        z.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, new ItemStack(Items.IRON_HELMET));
+        use(p, false);
+        h.assertTrue(z.getEffect(MobEffects.GLOWING).getDuration() == 80, "Wrong glow duration");
+        h.runAfterDelay(21, () -> h.assertTrue(z.getHealth() == 9, "First echo"));
+        h.runAfterDelay(43, () -> {
+            h.assertTrue(z.getHealth() == 7, "Second echo");
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = ROOM)
+    public static void liftDamage(GameTestHelper h) {
+        var p = player(h);
+        var z = h.spawnWithNoFreeWill(EntityType.ZOMBIE, 5, 2, 6);
+        z.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, new ItemStack(Items.IRON_HELMET));
+        var sheep = h.spawnWithNoFreeWill(EntityType.SHEEP, 6, 2, 3);
+        use(p, true);
+        use(p, false);
+        h.assertTrue(z.getHealth() == 13, "Missing launch damage");
+        h.runAfterDelay(43, () -> {
+            h.assertTrue(z.getHealth() == 7, "Lift should hit three times");
+            h.assertTrue(sheep.getHealth() == sheep.getMaxHealth(), "Sheep hurt");
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = ROOM)
+    public static void airborneVortex(GameTestHelper h) {
+        var p = player(h);
+        var z = h.spawnWithNoFreeWill(EntityType.HUSK, 5, 2, 5);
+        var far = h.spawnWithNoFreeWill(EntityType.HUSK, 5, 2, 9);
+        use(p, true);
+        h.runAfterDelay(7, () -> {
+            p.moveTo(p.getX(), p.getY() + 9.0, p.getZ(), 0, 0);
+            use(p, true);
+            use(p, false);
+            h.assertTrue(z.getHealth() == 17 && far.getHealth() == 20, "Wrong airborne reach: " + z.getHealth() + " / " + far.getHealth());
+            h.succeed();
         });
     }
 }
