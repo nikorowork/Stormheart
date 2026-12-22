@@ -1,0 +1,33 @@
+{
+  "display": {
+    "icon": {
+      "item": "minecraft:carrot_on_a_stick",
+      "nbt": "{Stormheart:1b,CustomModelData:782401,Unbreakable:1b,HideFlags:4,display:{Name:'{\"text\":\"Сердце грозы\",\"color\":\"aqua\",\"italic\":false,\"bold\":true}',Lore:['{\"text\":\"ПКМ  •  Применить силу\",\"color\":\"aqua\",\"italic\":false}','{\"text\":\"Shift + ПКМ  •  Сменить силу\",\"color\":\"yellow\",\"italic\":false}','{\"text\":\"Разряд  /  Взлёт  /  Вихрь\",\"color\":\"light_purple\",\"italic\":false}']}}"
+    },
+    "title": "Сердце грозы",
+    "description": "Получи артефакт и возьми его в основную руку",
+    "frame": "task",
+    "announce_to_chat": false,
+    "show_toast": true,
+    "hidden": false,
+    "background": "minecraft:textures/block/deepslate_tiles.png"
+  },
+  "criteria": {
+    "obtain": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "minecraft:carrot_on_a_stick"
+            ],
+            "nbt": "{Stormheart:1b}"
+          }
+        ]
+      }
+    }
+  },
+  "rewards": {
+    "function": "stormheart:welcome"
+  }
+}

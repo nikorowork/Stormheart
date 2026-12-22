@@ -1,0 +1,16 @@
+modLoader="lowcodefml"
+loaderVersion="[47,48)"
+license="MIT"
+showAsResourcePack=false
+[[mods]]
+modId="stormheart"
+version="1.0.0"
+displayName="Сердце грозы"
+logoFile="stormheart.png"
+description="""Артефакт с тремя силами. ПКМ — применить, Shift + ПКМ — сменить силу. Рецепт ищи в книге верстака."""
+[[dependencies.stormheart]]
+modId="minecraft"
+mandatory=true
+versionRange="[1.20.1]"
+ordering="NONE"
+side="BOTH"

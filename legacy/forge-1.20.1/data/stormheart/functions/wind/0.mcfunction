@@ -1,0 +1,16 @@
+particle minecraft:dust 0.72 0.32 1 1.1 ~3.650 ~0.28 ~0.000 0 0 0 0 1 normal
+particle minecraft:dust 0.72 0.32 1 1.1 ~3.614 ~0.64 ~0.509 0 0 0 0 1 normal
+particle minecraft:dust 0.72 0.32 1 1.1 ~3.508 ~1.00 ~1.009 0 0 0 0 1 normal
+particle minecraft:dust 0.4 0.98 1 1.1 ~3.333 ~1.36 ~1.488 0 0 0 0 1 normal
+particle minecraft:dust 0.72 0.32 1 1.1 ~0.000 ~0.28 ~3.650 0 0 0 0 1 normal
+particle minecraft:dust 0.72 0.32 1 1.1 ~-0.509 ~0.64 ~3.614 0 0 0 0 1 normal
+particle minecraft:dust 0.72 0.32 1 1.1 ~-1.009 ~1.00 ~3.508 0 0 0 0 1 normal
+particle minecraft:dust 0.4 0.98 1 1.1 ~-1.488 ~1.36 ~3.333 0 0 0 0 1 normal
+particle minecraft:dust 0.72 0.32 1 1.1 ~-3.650 ~0.28 ~0.000 0 0 0 0 1 normal
+particle minecraft:dust 0.72 0.32 1 1.1 ~-3.614 ~0.64 ~-0.509 0 0 0 0 1 normal
+particle minecraft:dust 0.72 0.32 1 1.1 ~-3.508 ~1.00 ~-1.009 0 0 0 0 1 normal
+particle minecraft:dust 0.4 0.98 1 1.1 ~-3.333 ~1.36 ~-1.488 0 0 0 0 1 normal
+particle minecraft:dust 0.72 0.32 1 1.1 ~-0.000 ~0.28 ~-3.650 0 0 0 0 1 normal
+particle minecraft:dust 0.72 0.32 1 1.1 ~0.509 ~0.64 ~-3.614 0 0 0 0 1 normal
+particle minecraft:dust 0.72 0.32 1 1.1 ~1.009 ~1.00 ~-3.508 0 0 0 0 1 normal
+particle minecraft:dust 0.4 0.98 1 1.1 ~1.488 ~1.36 ~-3.333 0 0 0 0 1 normal

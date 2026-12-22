@@ -1,0 +1,20 @@
+{
+  "item.stormheart.heart": "Stormheart",
+  "tip.stormheart.use": "Right-click • cast",
+  "tip.stormheart.switch": "Sneak + right-click • switch powers",
+  "tip.stormheart.bolt": "Arc • chain lightning hits up to three foes • %s s",
+  "tip.stormheart.lift": "Lift • rise and drift down gently • %s s",
+  "tip.stormheart.vortex": "Vortex • resist, heal and slow enemies • %s s",
+  "tip.stormheart.master": "Use all three powers to shorten cooldowns.",
+  "power.stormheart.bolt": "Arc",
+  "power.stormheart.lift": "Lift",
+  "power.stormheart.vortex": "Vortex",
+  "hud.stormheart.ready": "Ready",
+  "hud.stormheart.wait": "%s s",
+  "hud.stormheart.next": "   •   Sneak + right-click → %s",
+  "adv.stormheart.heart": "Catch the Storm",
+  "adv.stormheart.heart.desc": "Obtain the Stormheart staff.",
+  "adv.stormheart.master": "Stormcaller",
+  "adv.stormheart.master.desc": "Use all three powers to shorten cooldowns by 20%%.",
+  "chat.stormheart.master": "✦ Stormcaller! All cooldowns reduced by 20%%."
+}

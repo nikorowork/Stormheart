@@ -1,0 +1,33 @@
+{
+  "parent": "stormheart:heart",
+  "display": {
+    "icon": {
+      "id": "minecraft:nether_star"
+    },
+    "title": {
+      "translate": "adv.stormheart.master"
+    },
+    "description": {
+      "translate": "adv.stormheart.master.desc"
+    },
+    "frame": "challenge",
+    "announce_to_chat": false,
+    "show_toast": true,
+    "hidden": false
+  },
+  "criteria": {
+    "bolt": {
+      "trigger": "minecraft:impossible"
+    },
+    "lift": {
+      "trigger": "minecraft:impossible"
+    },
+    "vortex": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "rewards": {
+    "function": "stormheart:master",
+    "experience": 30
+  }
+}

@@ -1,0 +1,1 @@
+tellraw @s [{"translate":"item.stormheart.heart","color":"aqua","bold":true},{"text":"   •   ","bold":false},{"translate":"tip.stormheart.use","bold":false},{"text":"   •   ","bold":false},{"translate":"tip.stormheart.switch","color":"yellow","bold":false}]

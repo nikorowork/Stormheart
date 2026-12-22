@@ -1,0 +1,33 @@
+{
+  "display": {
+    "icon": {
+      "id": "stormheart:heart"
+    },
+    "title": {
+      "translate": "adv.stormheart.heart"
+    },
+    "description": {
+      "translate": "adv.stormheart.heart.desc"
+    },
+    "frame": "task",
+    "announce_to_chat": false,
+    "show_toast": true,
+    "hidden": false,
+    "background": "minecraft:textures/block/deepslate_tiles.png"
+  },
+  "criteria": {
+    "obtain": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "stormheart:heart"
+          }
+        ]
+      }
+    }
+  },
+  "rewards": {
+    "function": "stormheart:welcome"
+  }
+}

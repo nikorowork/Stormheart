@@ -1,0 +1,34 @@
+playsound minecraft:entity.evoker.cast_spell player @a[distance=..28] ~ ~ ~ 0.38 1.64
+particle minecraft:dust 0.75 0.4 1 1.25 ~4.00 ~0.20 ~0.00 0 0 0 0 1 normal
+particle minecraft:dust 0.75 0.4 1 1.25 ~3.92 ~0.20 ~0.78 0 0 0 0 1 normal
+particle minecraft:dust 0.75 0.4 1 1.25 ~3.70 ~0.20 ~1.53 0 0 0 0 1 normal
+particle minecraft:dust 0.75 0.4 1 1.25 ~3.33 ~0.20 ~2.22 0 0 0 0 1 normal
+particle minecraft:dust 0.75 0.4 1 1.25 ~2.83 ~0.20 ~2.83 0 0 0 0 1 normal
+particle minecraft:dust 0.75 0.4 1 1.25 ~2.22 ~0.20 ~3.33 0 0 0 0 1 normal
+particle minecraft:dust 0.75 0.4 1 1.25 ~1.53 ~0.20 ~3.70 0 0 0 0 1 normal
+particle minecraft:dust 0.75 0.4 1 1.25 ~0.78 ~0.20 ~3.92 0 0 0 0 1 normal
+particle minecraft:dust 0.75 0.4 1 1.25 ~0.00 ~0.20 ~4.00 0 0 0 0 1 normal
+particle minecraft:dust 0.75 0.4 1 1.25 ~-0.78 ~0.20 ~3.92 0 0 0 0 1 normal
+particle minecraft:dust 0.75 0.4 1 1.25 ~-1.53 ~0.20 ~3.70 0 0 0 0 1 normal
+particle minecraft:dust 0.75 0.4 1 1.25 ~-2.22 ~0.20 ~3.33 0 0 0 0 1 normal
+particle minecraft:dust 0.75 0.4 1 1.25 ~-2.83 ~0.20 ~2.83 0 0 0 0 1 normal
+particle minecraft:dust 0.75 0.4 1 1.25 ~-3.33 ~0.20 ~2.22 0 0 0 0 1 normal
+particle minecraft:dust 0.75 0.4 1 1.25 ~-3.70 ~0.20 ~1.53 0 0 0 0 1 normal
+particle minecraft:dust 0.75 0.4 1 1.25 ~-3.92 ~0.20 ~0.78 0 0 0 0 1 normal
+particle minecraft:dust 0.75 0.4 1 1.25 ~-4.00 ~0.20 ~0.00 0 0 0 0 1 normal
+particle minecraft:dust 0.75 0.4 1 1.25 ~-3.92 ~0.20 ~-0.78 0 0 0 0 1 normal
+particle minecraft:dust 0.75 0.4 1 1.25 ~-3.70 ~0.20 ~-1.53 0 0 0 0 1 normal
+particle minecraft:dust 0.75 0.4 1 1.25 ~-3.33 ~0.20 ~-2.22 0 0 0 0 1 normal
+particle minecraft:dust 0.75 0.4 1 1.25 ~-2.83 ~0.20 ~-2.83 0 0 0 0 1 normal
+particle minecraft:dust 0.75 0.4 1 1.25 ~-2.22 ~0.20 ~-3.33 0 0 0 0 1 normal
+particle minecraft:dust 0.75 0.4 1 1.25 ~-1.53 ~0.20 ~-3.70 0 0 0 0 1 normal
+particle minecraft:dust 0.75 0.4 1 1.25 ~-0.78 ~0.20 ~-3.92 0 0 0 0 1 normal
+particle minecraft:dust 0.75 0.4 1 1.25 ~-0.00 ~0.20 ~-4.00 0 0 0 0 1 normal
+particle minecraft:dust 0.75 0.4 1 1.25 ~0.78 ~0.20 ~-3.92 0 0 0 0 1 normal
+particle minecraft:dust 0.75 0.4 1 1.25 ~1.53 ~0.20 ~-3.70 0 0 0 0 1 normal
+particle minecraft:dust 0.75 0.4 1 1.25 ~2.22 ~0.20 ~-3.33 0 0 0 0 1 normal
+particle minecraft:dust 0.75 0.4 1 1.25 ~2.83 ~0.20 ~-2.83 0 0 0 0 1 normal
+particle minecraft:dust 0.75 0.4 1 1.25 ~3.33 ~0.20 ~-2.22 0 0 0 0 1 normal
+particle minecraft:dust 0.75 0.4 1 1.25 ~3.70 ~0.20 ~-1.53 0 0 0 0 1 normal
+particle minecraft:dust 0.75 0.4 1 1.25 ~3.92 ~0.20 ~-0.78 0 0 0 0 1 normal
+execute as @e[type=#stormheart:enemies,distance=..4] at @s run function stormheart:sting

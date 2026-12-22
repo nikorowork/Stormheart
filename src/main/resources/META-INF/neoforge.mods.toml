@@ -1,0 +1,27 @@
+modLoader="javafml"
+loaderVersion="[4,)"
+license="All Rights Reserved"
+
+[[mods]]
+modId="stormheart"
+version="2.0.0"
+displayName="Сердце грозы"
+logoFile="stormheart.png"
+description='''
+Три силы в одном посохе. ПКМ применяет силу, Shift + ПКМ переключает её.
+Испытай все три силы, чтобы сократить перезарядку на 20%.
+'''
+
+[[dependencies.stormheart]]
+modId="neoforge"
+type="required"
+versionRange="[21.1.268,21.2)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.stormheart]]
+modId="minecraft"
+type="required"
+versionRange="[1.21.1]"
+ordering="NONE"
+side="BOTH"
